@@ -3,44 +3,65 @@ import { motion } from "framer-motion";
 import m1 from "../assets/m1.PNG";
 import durgesh1 from "../assets/durgesh1.JPG";
 import pankaj1 from "../assets/pankaj.jpg";
+import saniya from "../assets/saniya2.JPG";
+import nutan from "../assets/nutan.JPG";
 import valmik from "../assets/valmik.png";
-
+import tejas from "../assets/teju1.JPG";
 const testimonials = [
   {
     name: "Valmik Kannor",
-    role: "Software Engineer at HCL Technologies",
+    role: "Software Engineer | HCL Technologies",
     review:
-      "Dipak is a visionary developer. His attention to detail and creativity blew us away. Our project was a massive success because of him.",
+      "Dipak is a visionary developer with exceptional attention to detail. His creativity and technical skills made our project a massive success.",
     image: valmik,
   },
   {
     name: "Durgesh Amrutkar",
-    role: "UI/UX Designer at PixelWorks",
+    role: "UI/UX Designer | PixelWorks",
     review:
-      "Working with  was an absolute pleasure. He brings design and code together like magic. Highly recommend him!",
+      "Working with Dipak was an absolute pleasure. He blends design and development seamlessly and delivers outstanding results.",
     image: durgesh1,
   },
   {
     name: "Tejas Ahire",
-    role: "Tech Manager at CodeEmpire",
+    role: "Tech Manager | CodeEmpire",
     review:
-      "From concept to execution, Deepak handled everything flawlessly. His work ethic and innovation are unmatched.",
-    image: m1,
+      "From concept to execution, Dipak handled everything flawlessly. His innovation and work ethic truly stand out.",
+    image: tejas,
   },
   {
     name: "Pankaj Ahire",
-    role: "Backend developer",
+    role: "Backend Developer",
     review:
-      "A highly skilled backend developer experienced in building scalable, secure, and optimized server-side applications. Strong expertise in API development, database architecture, and cloud deployment with a focus on clean code, automation, and system performance",
+      "Dipak is highly skilled in building scalable, secure, and optimized backend systems. A reliable and talented developer.",
     image: pankaj1,
+  },
+  {
+    name: "Saniya Tamboli",
+    role: "Software Developer",
+    review:
+      "Dipak consistently delivers clean, efficient code and scalable solutions. His problem-solving ability is impressive.",
+    image: saniya,
+  },
+  {
+    name: "Nutan Patil",
+    role: "React Developer",
+    review:
+      "Dipak has a strong command of React and frontend architecture. His components are clean, reusable, and well-structured.",
+    image: nutan,
   },
 ];
 
-const Testmonials = () => {
+const Testimonials = () => {
   return (
     <section
-      id="testmonials"
-      className="relative min-h-screen bg-black text-white flex flex-col items-center px-4 py-20"
+      id="testimonials"
+      className="
+        relative min-h-screen bg-black text-white 
+        flex flex-col items-center 
+        px-4 sm:px-6 py-20 
+        overflow-x-hidden    /* FIX 1: Prevent horizontal scroll */
+      "
     >
       {/* Heading */}
       <motion.h2
@@ -53,14 +74,25 @@ const Testmonials = () => {
       </motion.h2>
 
       {/* Cards */}
-      <div id="testimonials" className="w-full max-w-6xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-8 sm:gap-10">
+      <div
+        className="
+          w-full max-w-6xl 
+          grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 
+          gap-6 sm:gap-10
+          overflow-visible    /* FIX 2: Prevent clipping of hover 3D */
+        "
+      >
         {testimonials.map((t, index) => (
           <motion.div
             key={index}
-            className="bg-zinc-900 p-6 sm:p-8 rounded-2xl shadow-xl 
-            border border-zinc-800 hover:border-indigo-500 transition-all duration-300 
-            cursor-pointer mx-auto w-full"
-            initial={{ opacity: 0, scale: 0.85 }}
+            className="
+              bg-zinc-900 p-6 sm:p-8 rounded-2xl shadow-xl 
+              border border-zinc-800 
+              hover:border-indigo-500 
+              transition-all duration-300 
+              cursor-pointer w-full
+            "
+            initial={{ opacity: 0, scale: 0.9 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: index * 0.12 }}
@@ -75,7 +107,11 @@ const Testmonials = () => {
               <img
                 src={t.image}
                 alt={t.name}
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-full object-cover border border-zinc-700"
+                className="
+                  w-14 h-14 sm:w-16 sm:h-16 
+                  rounded-full object-cover 
+                  border border-zinc-700
+                "
               />
               <div>
                 <h3 className="text-lg sm:text-xl font-semibold">{t.name}</h3>
@@ -94,4 +130,4 @@ const Testmonials = () => {
   );
 };
 
-export default Testmonials;
+export default Testimonials;

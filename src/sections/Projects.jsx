@@ -1,304 +1,417 @@
-// ProjectsPremium.jsx
-import React, { useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   motion,
   AnimatePresence,
-  useScroll,
-  useTransform,
   useMotionValue,
   useSpring,
+  useScroll,
+  useTransform,
 } from "framer-motion";
+
+import {
+  FaArrowLeft,
+  FaArrowRight,
+  FaReact,
+  FaNodeJs,
+  FaDatabase,
+} from "react-icons/fa";
+import { SiExpress, SiMongodb, SiTailwindcss } from "react-icons/si";
 import weather from "../assets/Weather1.JPEG";
 
-/* ---------------------------
-   Helper: Scroll Progress Bar
-   --------------------------- */
-const ScrollProgress = () => {
-  const { scrollYProgress } = useScroll();
-  const width = useTransform(scrollYProgress, (v) => `${v * 100}%`);
-  const smoothWidth = useSpring(width, { stiffness: 200, damping: 30 });
 
-  return (
-    <motion.div
-      aria-hidden
-      style={{ width: smoothWidth }}
-      className="fixed top-0 left-0 h-1 bg-gradient-to-r from-pink-500 via-violet-500 to-cyan-400 z-[9999]"
-    />
-  );
-};
+const AUTO_DELAY = 7000;
 
-/* ---------------------------
-   Helper: SplitText (word -> letters)
-   --------------------------- */
-const SplitText = ({ children, className = "" }) => {
-  const words = String(children).split(" ");
-  return (
-    <h2 className={`overflow-hidden ${className}`}>
-      {words.map((w, wi) => (
-        <span key={wi} className="inline-block mr-2">
-          {w.split("").map((ch, i) => (
-            <motion.span
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15 + wi * 0.04 + i * 0.01, duration: 0.36 }}
-              className="inline-block"
-            >
-              {ch}
-            </motion.span>
-          ))}
-        </span>
-      ))}
-    </h2>
-  );
-};
-
-/* ---------------------------
-   Helper: MagneticImage
-   - image attracts toward cursor
-   - mobile fallback: simple hover scale
-   --------------------------- */
-const MagneticImage = ({ src, alt = "project image" }) => {
-  const mvX = useMotionValue(0);
-  const mvY = useMotionValue(0);
-  const mvS = useMotionValue(1);
-  const springX = useSpring(mvX, { stiffness: 300, damping: 30 });
-  const springY = useSpring(mvY, { stiffness: 300, damping: 30 });
-  const springS = useSpring(mvS, { stiffness: 300, damping: 30 });
-
-  return (
-    <motion.div
-      className="relative w-full h-[280px] sm:h-[380px] rounded-xl overflow-hidden touch-none"
-      onMouseMove={(e) => {
-        const r = e.currentTarget.getBoundingClientRect();
-        const px = (e.clientX - (r.left + r.width / 2)) / (r.width / 2); // -1..1
-        const py = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-        mvX.set(px * 18); // translate px
-        mvY.set(py * 18);
-        mvS.set(1.05);
-      }}
-      onMouseLeave={() => {
-        mvX.set(0);
-        mvY.set(0);
-        mvS.set(1);
-      }}
-      style={{
-        perspective: 1200,
-      }}
-    >
-      <motion.img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        style={{
-          x: springX,
-          y: springY,
-          scale: springS,
-          rotateY: useTransform(springX, [-20, 20], [10, -10]),
-          rotateX: useTransform(springY, [-20, 20], [-8, 8]),
-        }}
-        className="w-full h-full object-cover will-change-transform rounded-xl"
-        transition={{ type: "spring", stiffness: 160, damping: 18 }}
-      />
-      {/* subtle overlay glow */}
-      <div className="pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-t from-black/40 via-transparent to-transparent mix-blend-overlay" />
-    </motion.div>
-  );
-};
-
-/* ---------------------------
-   Helper: LiquidMorph - SVG path morph blob
-   - animate between two blob paths on project change
-   --------------------------- */
-const blobA =
-  "M439 290.5c40.8 57.6 48.5 144.8 20.6 200.6-27.8 55.9-93.1 79.5-146.6 84.7-53.6 5.3-95.3-8.8-139.8-33.5C80.6 501 39.2 468.8 20.6 422 2 375.3 5.3 313.1 21.6 260.6 37.9 208 67.9 165 116.4 133.2 165 101.5 230.9 80.9 289.8 93.6c58.9 12.7 97.7 84.7 149.2 196.9z";
-const blobB =
-  "M418.2 261.1c30.9 35.8 37.7 96.5 20.8 138.9-16.9 42.4-60.7 62.2-99.7 69.3-39 7.1-69.4-1.3-100.8-12.7-31.4-11.4-63.7-25.9-85.6-52.6-21.8-26.8-33.3-66.7-28.6-106 4.7-39.2 25.9-78.6 55.8-103.5 29.8-25 67.4-35.6 103.4-38.1 36-2.5 70.2 2.7 119.7 29z";
-
-const LiquidMorph = ({ color = "rgba(255,20,147,0.18)", keySeed = "k" }) => {
-  // motion.path will interpolate path strings
-  return (
-    <svg
-      viewBox="0 0 500 600"
-      preserveAspectRatio="xMidYMid slice"
-      className="pointer-events-none absolute inset-0 w-full h-full z-0"
-      aria-hidden
-    >
-      <motion.path
-        key={keySeed}
-        d={blobA}
-        animate={{ d: blobB }}
-        transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
-        fill={color}
-        opacity={0.9}
-      />
-    </svg>
-  );
-};
-
-/* ---------------------------
-   Main Projects component
-   --------------------------- */
-const Projects = () => {
-  const sceneRef = useRef(null);
-  const { scrollYProgress } = useScroll({ target: sceneRef, offset: ["start start", "end end"] });
-
-  // progress indicator uses global page scroll; keep top bar too
-  // stable index: map scroll progress to integer index
+export default function Projects() {
   const projects = useMemo(
     () => [
       {
         title: "Weather App",
+        desc: "Live weather app with dynamic UI and public API integration.",
         link: "https://weather-app-0111.netlify.app/",
-        bgColor: "#0f6fb2",
         image: weather,
+        stack: [
+          { icon: FaReact, name: "React" },
+          { icon: SiTailwindcss, name: "Tailwind" },
+          { name: "API" },
+        ],
       },
       {
         title: "Hotel Listing",
+        desc: "MERN-based hotel booking app with authentication & cloud image hosting.",
         link: "https://hotel-listing-ffg4.onrender.com/listings",
-        bgColor: "#0f4b4b",
-        image:
-          "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80",
+        image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&q=80",
+        stack: [
+          { icon: SiMongodb, name: "MongoDB" },
+          { icon: SiExpress, name: "Express" },
+          { icon: FaReact, name: "React" },
+          { icon: FaNodeJs, name: "Node.js" },
+        ],
       },
       {
         title: "DeepCoder",
-        link: "https://www.eathungrytiger.com/",
-        bgColor: "#d07b14",
-        image:
-          "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&q=80",
+        desc: "Food ordering experiment with smooth UX and API-ready architecture.",
+        link: "",
+        image: "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=1200&q=80",
+        stack: [
+          { icon: FaReact, name: "React" },
+          { icon: FaNodeJs, name: "Node.js" },
+          { icon: FaDatabase, name: "DB" },
+        ],
       },
     ],
     []
   );
 
-  // map progress [0,1] -> [0, n-1] and round to nearest
-  const indexMotion = useTransform(scrollYProgress, [0, 1], [0, projects.length - 1]);
-  const [active, setActive] = useState(0);
-  indexMotion.on("change", (v) => {
-    const idx = Math.max(0, Math.min(projects.length - 1, Math.round(v)));
-    if (idx !== active) setActive(idx);
-  });
+  const [i, setIndex] = useState(0);
+  const direction = useRef(0);
+  const containerRef = useRef(null);
 
-  // subtle background color smoothing
-  const bgColor = projects[active].bgColor;
+  const mvX = useMotionValue(0);
+  const mvY = useMotionValue(0);
+  const tiltX = useSpring(mvX, { stiffness: 200, damping: 20 });
+  const tiltY = useSpring(mvY, { stiffness: 200, damping: 20 });
+
+  // Parallax scroll effect
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start end", "end start"]
+  });
+  
+  const y = useTransform(scrollYProgress, [0, 1], [100, -100]);
+  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0]);
+
+  const paginate = useCallback(
+    (dir) => {
+      direction.current = dir;
+      setIndex((prev) => (prev + dir + projects.length) % projects.length);
+    },
+    [projects.length]
+  );
+
+  /* Auto slide */
+  useEffect(() => {
+    const t = setTimeout(() => paginate(1), AUTO_DELAY);
+    return () => clearTimeout(t);
+  }, [i, paginate]);
+
+  // Smooth scroll navigation with keyboard
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "ArrowLeft") paginate(-1);
+      if (e.key === "ArrowRight") paginate(1);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [paginate]);
+
+  const swipeThreshold = 12000;
+
+  const variants = {
+    enter: (d) => ({
+      x: d > 0 ? 1000 : -1000,
+      opacity: 0,
+      scale: 0.8,
+      rotateY: d > 0 ? 45 : -45,
+    }),
+    center: {
+      x: 0,
+      opacity: 1,
+      scale: 1,
+      rotateY: 0,
+    },
+    exit: (d) => ({
+      x: d < 0 ? 1000 : -1000,
+      opacity: 0,
+      scale: 0.8,
+      rotateY: d < 0 ? 45 : -45,
+    }),
+  };
+
+  const current = projects[i];
 
   return (
     <section
       id="projects"
-      ref={sceneRef}
-      className="relative w-full"
-      style={{
-        height: `${projects.length * 100}vh`,
-        transition: "background 0.7s ease",
-        background: bgColor,
-      }}
+      ref={containerRef}
+      className="relative w-full min-h-screen bg-black text-white px-4 sm:px-6 py-16 overflow-hidden"
     >
-      {/* top progress bar (global document scroll) */}
-      <ScrollProgress />
+      {/* Animated Background Gradient */}
+      <motion.div 
+        className="absolute inset-0 pointer-events-none"
+        style={{ y }}
+      >
+        <div className="absolute top-20 left-10 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl animate-pulse"></div>
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-cyan-600/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+      </motion.div>
 
-      {/* sticky viewport */}
-      <div className="sticky top-0 min-h-screen flex items-center justify-center px-6">
-        <AnimatePresence mode="wait">
+      <motion.h2 
+        className="text-center text-4xl md:text-5xl font-bold text-[#1cd8d2] mb-10"
+        style={{ opacity }}
+        initial={{ y: -50, opacity: 0 }}
+        whileInView={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.6 }}
+        viewport={{ once: true }}
+      >
+         My Projects
+      </motion.h2>
+
+      {/* Main Slider Container */}
+      <div className="relative flex justify-center items-center min-h-[600px]">
+        
+        {/* Animated Project Card */}
+        <AnimatePresence initial={false} custom={direction.current} mode="wait">
           <motion.div
-            key={projects[active].title}
-            initial={{ opacity: 0, scale: 0.98, clipPath: "circle(5% at 50% 50%)", filter: "blur(6px) contrast(1)" }}
-            animate={{ opacity: 1, scale: 1, clipPath: "circle(150% at 50% 50%)", filter: "blur(0px) contrast(1)" }}
-            exit={{ opacity: 0, scale: 0.96, clipPath: "circle(0% at 50% 50%)", filter: "blur(6px) contrast(0.9)" }}
-            transition={{ duration: 0.8, ease: [0.2, 0.9, 0.2, 1] }}
-            className="w-full max-w-5xl relative"
+            key={current.title}
+            custom={direction.current}
+            variants={variants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ 
+              duration: 0.7,
+              type: "spring",
+              stiffness: 100,
+              damping: 20
+            }}
+            drag="x"
+            dragElastic={0.2}
+            dragConstraints={{ left: 0, right: 0 }}
+            onDragEnd={(e, { offset, velocity }) => {
+              const swipe = Math.abs(offset.x) * velocity.x;
+              if (swipe < -swipeThreshold) paginate(1);
+              else if (swipe > swipeThreshold) paginate(-1);
+            }}
+            whileHover={{ scale: 1.02 }}
+            className="
+              w-full max-w-4xl 
+              bg-gradient-to-br from-white/10 to-white/5
+              backdrop-blur-xl
+              rounded-3xl overflow-hidden 
+              border border-white/20 shadow-2xl
+              cursor-grab active:cursor-grabbing
+            "
+            style={{
+              transformStyle: "preserve-3d",
+              perspective: 1000,
+            }}
           >
-            {/* Liquid morph SVG behind card */}
-            <div className="absolute inset-0 -z-10 rounded-3xl overflow-hidden pointer-events-none">
-              <LiquidMorph color="rgba(255,20,147,0.12)" keySeed={projects[active].title} />
+            {/* 3D Tilt Image with Glow Effect */}
+            <motion.div
+              className="className= relative w-full h-[190px] sm:h-[250px] overflow-hidden"
+              onMouseMove={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                mvX.set(((e.clientX - (r.left + r.width / 2)) / r.width) * 20);
+                mvY.set(((e.clientY - (r.top + r.height / 2)) / r.height) * -20);
+              }}
+              onMouseLeave={() => {
+                mvX.set(0);
+                mvY.set(0);
+              }}
+            >
+              {/* Image Glow Effect */}
+              <motion.div 
+                className="absolute inset-0 bg-gradient-to-t from-[#1cd8d2]/50 to-transparent opacity-0 hover:opacity-100 transition-opacity duration-500 z-10"
+              />
+              
+              <motion.img
+                src={current.image}
+                alt={current.title}
+                className="w-full h-full object-cover select-none"
+                style={{
+                  rotateY: tiltX,
+                  rotateX: tiltY,
+                }}
+                initial={{ scale: 1.1 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 0.7 }}
+              />
+
+              {/* Floating Badge */}
+              <motion.div
+                className="absolute top-4 right-4 bg-[#1cd8d2] text-black px-4 py-2 rounded-full font-bold text-sm shadow-lg"
+                initial={{ y: -20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.3 }}
+              >
+                Featured
+              </motion.div>
+            </motion.div>
+
+            {/* Content with Stagger Animation */}
+            <motion.div 
+              className="px-6 sm:px-10 py-6 text-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2, duration: 0.5 }}
+            >
+              <motion.h3 
+                className="text-3xl sm:text-4xl font-bold mb-3 bg-gradient-to-r from-[#1cd8d2] to-[#4c6fff] bg-clip-text text-transparent"
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.3 }}
+              >
+                {current.title}
+              </motion.h3>
+              
+              <motion.p 
+                className="text-gray-300 max-w-xl mx-auto mb-6 text-base sm:text-lg"
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.4 }}
+              >
+                {current.desc}
+              </motion.p>
+
+              {/* Tech Stack Pills with Stagger */}
+              <motion.div 
+                className="flex flex-wrap justify-center gap-2 mb-6"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5 }}
+              >
+                {current.stack.map((s, k) => (
+                  <motion.span
+                    key={k}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ 
+                      delay: 0.5 + k * 0.1,
+                      type: "spring",
+                      stiffness: 200
+                    }}
+                    whileHover={{ scale: 1.1, y: -2 }}
+                    className="
+                      inline-flex items-center gap-2 
+                      px-4 py-2 border border-white/30 rounded-full 
+                      text-xs sm:text-sm bg-white/10
+                      hover:bg-white/20 hover:border-[#1cd8d2]
+                      transition-all duration-300
+                    "
+                  >
+                    {s.icon && <s.icon className="text-[#1cd8d2]" size={16} />}
+                    {s.name}
+                  </motion.span>
+                ))}
+              </motion.div>
+
+              <motion.a
+                href={current.link}
+                target="_blank"
+                rel="noreferrer"
+                initial={{ scale: 0.8, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ delay: 0.7, type: "spring" }}
+                whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(28, 216, 210, 0.5)" }}
+                whileTap={{ scale: 0.95 }}
+                className="
+                  inline-block bg-gradient-to-r from-[#1cd8d2] to-[#13b3b5]
+                  px-8 py-3 rounded-xl 
+                  text-black font-bold 
+                  transition-all duration-300
+                  shadow-lg hover:shadow-2xl
+                "
+              >
+                View Project →
+              </motion.a>
+            </motion.div>
+
+            {/* Auto Progress Bar */}
+            <div className="w-full h-1.5 bg-white/10 overflow-hidden">
+              <motion.div
+                key={i}
+                initial={{ width: "0%" }}
+                animate={{ width: "100%" }}
+                transition={{
+                  duration: AUTO_DELAY / 1000,
+                  ease: "linear",
+                }}
+                className="h-full bg-gradient-to-r from-[#1cd8d2] via-[#4c6fff] to-[#ff4cff]"
+              />
             </div>
-
-            {/* Glassmorphic Card with 3D tilt + magnetic image */}
-            <TiltCard>
-              <div className="relative bg-white/6 backdrop-blur-2xl border border-white/12 rounded-3xl p-8 lg:p-12 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-                {/* Left: Text */}
-                <div className="text-center lg:text-left">
-                  <SplitText className="text-4xl lg:text-6xl font-extrabold text-white leading-tight" >
-                    {projects[active].title}
-                  </SplitText>
-
-                  <motion.p
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.28 }}
-                    className="mt-4 text-white/90 max-w-xl"
-                  >
-                    Interactive demo with parallax, liquid morph, magnetic hover and premium UI.
-                  </motion.p>
-
-                  <motion.a
-                    href={projects[active].link}
-                    target="_blank"
-                    rel="noreferrer"
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.38 }}
-                    className="inline-block mt-6 bg-white text-black px-5 py-2 rounded-lg font-semibold hover:scale-105 shadow-lg"
-                  >
-                    View Project →
-                  </motion.a>
-                </div>
-
-                {/* Right: Magnetic Image */}
-                <MagneticImage src={projects[active].image} alt={projects[active].title} />
-              </div>
-            </TiltCard>
           </motion.div>
         </AnimatePresence>
+
+        {/* Left Arrow with Enhanced Animation */}
+        <motion.button
+          onClick={() => paginate(-1)}
+          initial={{ x: -100, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          whileHover={{ scale: 1.1, x: -5 }}
+          whileTap={{ scale: 0.9 }}
+          className="
+            absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 hidden sm:flex
+            p-3 sm:p-4 rounded-full 
+            bg-white/10 backdrop-blur-md
+            border border-white/20
+            hover:bg-[#1cd8d2] hover:border-[#1cd8d2]
+            hover:text-black 
+            transition-all duration-300
+            shadow-lg hover:shadow-2xl
+          "
+        >
+          <FaArrowLeft size={20} />
+        </motion.button>
+
+        {/* Right Arrow with Enhanced Animation */}
+        <motion.button
+          onClick={() => paginate(1)}
+          initial={{ x: 100, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          whileHover={{ scale: 1.1, x: 5 }}
+          whileTap={{ scale: 0.9 }}
+          className="
+            absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 hidden sm:flex
+            p-3 sm:p-4 rounded-full 
+            bg-white/10 backdrop-blur-md
+            border border-white/20
+            hover:bg-[#1cd8d2] hover:border-[#1cd8d2]
+            hover:text-black 
+            transition-all duration-300
+            shadow-lg hover:shadow-2xl
+          "
+        >
+          <FaArrowRight size={20} />
+        </motion.button>
       </div>
+
+      {/* Animated Dots Indicator */}
+      <motion.div 
+        className="flex justify-center gap-3 mt-8"
+        initial={{ y: 50, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ delay: 0.8 }}
+      >
+        {projects.map((_, k) => (
+          <motion.button
+            key={k}
+            onClick={() => {
+              direction.current = k > i ? 1 : -1;
+              setIndex(k);
+            }}
+            whileHover={{ scale: 1.3 }}
+            whileTap={{ scale: 0.9 }}
+            className={`
+              w-3 h-3 rounded-full transition-all duration-300
+              ${i === k 
+                ? "bg-[#1cd8d2] w-8 shadow-lg shadow-[#1cd8d2]/50" 
+                : "bg-gray-600 hover:bg-gray-400"
+              }
+            `}
+          />
+        ))}
+      </motion.div>
+
+      {/* Keyboard Hint */}
+      <motion.p
+        className="text-center text-gray-500 text-sm mt-6"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1 }}
+      >
+        Use arrow keys ← → or swipe to navigate
+      </motion.p>
     </section>
   );
-};
-
-/* ---------------------------
-   TiltCard: 3D tilt on hover (outer wrapper)
-   - uses pointer position to tilt the whole card
-   --------------------------- */
-const TiltCard = ({ children }) => {
-  const mvX = useMotionValue(0);
-  const mvY = useMotionValue(0);
-  const sX = useSpring(mvX, { stiffness: 200, damping: 20 });
-  const sY = useSpring(mvY, { stiffness: 200, damping: 20 });
-
-  return (
-    <motion.div
-      className="relative rounded-3xl"
-      style={{
-        perspective: 1400,
-      }}
-      onMouseMove={(e) => {
-        const r = (e.currentTarget && e.currentTarget.getBoundingClientRect && e.currentTarget.getBoundingClientRect()) || { width: 800, height: 400, left: 0, top: 0 };
-        const px = (e.clientX - (r.left + r.width / 2)) / (r.width / 2); // -1..1
-        const py = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-        mvX.set(px * 10);
-        mvY.set(py * -8);
-      }}
-      onMouseLeave={() => {
-        mvX.set(0);
-        mvY.set(0);
-      }}
-      style={{
-        transformStyle: "preserve-3d",
-      }}
-    >
-      <motion.div
-        className="rounded-3xl"
-        style={{
-          rotateY: sX,
-          rotateX: sY,
-          transformOrigin: "center",
-          willChange: "transform",
-        }}
-        transition={{ type: "spring", stiffness: 160, damping: 18 }}
-      >
-        {children}
-      </motion.div>
-    </motion.div>
-  );
-};
-
-export default Projects;
+}
